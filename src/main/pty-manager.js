@@ -2,6 +2,13 @@ const pty = require("node-pty");
 const os = require("os");
 const { execSync } = require("child_process");
 const { ensureAuth: defaultEnsureAuth } = require("./aws-auth");
+const { isSessionId } = require("./claude-sessions");
+
+function sessionFlag(options) {
+  if (!options || !isSessionId(options.sessionId)) return "";
+  const flag = options.resume ? "--resume" : "--session-id";
+  return ` ${flag} ${options.sessionId}`;
+}
 
 function createManager(ptyModule, execModule, preSpawnHook) {
   const ptyLib = ptyModule || pty;
@@ -39,7 +46,7 @@ function createManager(ptyModule, execModule, preSpawnHook) {
         options && options.dangerousMode
           ? " --dangerously-skip-permissions"
           : "";
-      const cmd = `source ~/.zshrc 2>/dev/null; exec claude${flag}`;
+      const cmd = `source ~/.zshrc 2>/dev/null; exec claude${flag}${sessionFlag(options)}`;
       ptyProcess = ptyLib.spawn(shell, ["-l", "-c", cmd], {
         name: "xterm-256color",
         cols: 80,

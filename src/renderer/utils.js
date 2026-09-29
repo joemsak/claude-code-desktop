@@ -22,3 +22,32 @@ export function filterED3(data) {
 export function isEffectiveDangerous(shiftHeld, defaultDangerousMode) {
   return shiftHeld !== defaultDangerousMode;
 }
+
+const TIME_UNITS = [
+  ["year", 365 * 24 * 60 * 60 * 1000],
+  ["month", 30 * 24 * 60 * 60 * 1000],
+  ["week", 7 * 24 * 60 * 60 * 1000],
+  ["day", 24 * 60 * 60 * 1000],
+  ["hour", 60 * 60 * 1000],
+  ["minute", 60 * 1000],
+];
+
+export function humanizeTime(timestamp, now = Date.now()) {
+  const elapsed = now - timestamp;
+  for (const [unit, ms] of TIME_UNITS) {
+    const count = Math.floor(elapsed / ms);
+    if (count >= 1) return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  }
+  return "just now";
+}
+
+export async function resolveLaunch(directory, launch, latestSessionId) {
+  if (launch && launch.sessionId) {
+    return { sessionId: launch.sessionId, resume: true };
+  }
+  if (launch && launch.continueLast) {
+    const id = await latestSessionId(directory);
+    if (id) return { sessionId: id, resume: true };
+  }
+  return { resume: false };
+}

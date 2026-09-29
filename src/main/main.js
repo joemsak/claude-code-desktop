@@ -12,6 +12,10 @@ const os = require("os");
 const ptyManager = require("./pty-manager");
 const sessionStore = require("./session-store");
 const {
+  createSessionIndex,
+  resolveSpawnSession,
+} = require("./claude-sessions");
+const {
   createGitParseUrlHandler,
   createGitCloneHandler,
 } = require("./git-clone-handlers");
@@ -101,13 +105,21 @@ function createWindow(sessionData) {
   });
 }
 
+const claudeSessions = createSessionIndex();
+
 // IPC: PTY management
 ipcMain.on("pty:spawn", (event, tabId, directory, options) => {
   if (typeof tabId !== "string") return;
   if (typeof directory !== "string" || !path.isAbsolute(directory)) return;
 
+  const session = resolveSpawnSession(claudeSessions, directory, {
+    sessionId: options && options.sessionId,
+    resume: options && options.resume,
+  });
   const safeOptions = {
     dangerousMode: !!(options && options.dangerousMode),
+    sessionId: session.sessionId,
+    resume: session.resume,
   };
 
   ptyManager.spawn(
@@ -125,6 +137,16 @@ ipcMain.on("pty:spawn", (event, tabId, directory, options) => {
     },
     safeOptions,
   );
+});
+
+ipcMain.handle("claude-sessions:list", (_event, directory) => {
+  if (typeof directory !== "string" || !path.isAbsolute(directory)) return [];
+  return claudeSessions.listSessions(directory);
+});
+
+ipcMain.handle("claude-sessions:latest", (_event, directory) => {
+  if (typeof directory !== "string" || !path.isAbsolute(directory)) return null;
+  return claudeSessions.latestSessionId(directory);
 });
 
 ipcMain.on("pty:write", (_event, tabId, data) => {

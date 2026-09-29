@@ -757,6 +757,30 @@ body {
   min-width: 0;
 }
 
+#picker-list li .picker-chat-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+#picker-list li .picker-time {
+  color: var(--subtext0);
+  font-size: 11px;
+  margin-left: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#picker-hint {
+  padding: 6px 16px;
+  color: var(--subtext0);
+  font-size: 11px;
+  border-top: 1px solid var(--surface0);
+  background: var(--base);
+  flex-shrink: 0;
+}
+
 .picker-section-header {
   padding: 8px 16px 4px !important;
   color: var(--subtext0) !important;

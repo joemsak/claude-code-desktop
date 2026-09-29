@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Workspace picker: press ⌥↵ (or ⌥-click) to open a workspace and continue its most recent Claude conversation.
+- Workspace picker: press → on a workspace to browse its past chats, each labeled with its title and last activity (e.g. "3 days ago"). Type to filter, ↵ to resume, ← to go back.
+- Tabs now keep their chat history: each tab is tied to a Claude session ID and resumes that conversation (`claude --resume <uuid>`) when the app relaunches or the tab is restarted.
+
 ## [3.7.0] - 2026-06-25
 
 ### Added

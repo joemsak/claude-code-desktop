@@ -1,4 +1,5 @@
 import { fuzzyMatch, fuzzyScore } from "./fuzzy.js";
+import { humanizeTime } from "./utils.js";
 
 /**
  * Creates a directory picker controller.
@@ -8,8 +9,9 @@ import { fuzzyMatch, fuzzyScore } from "./fuzzy.js";
  * @param {Function} deps.basename - Path basename utility
  * @param {Function} deps.getHomePath - Returns current home path
  * @param {Function} deps.getActiveTab - Returns currently active tab
- * @param {Function} deps.onSelect - Called with (directory) for normal launch
- * @param {Function} deps.onSelectDangerous - Called with (directory) for dangerous launch
+ * @param {Function} deps.onSelect - Called with (directory, launch) for normal launch
+ * @param {Function} deps.onSelectDangerous - Called with (directory, launch) for dangerous launch
+ *   launch is {} for a new chat, { continueLast: true }, or { sessionId }
  * @param {Function} deps.onClone - Called with (url) when user picks a clone-URL action
  * @param {Function} deps.onClose - Called when picker closes (e.g. to update empty state)
  */
@@ -32,6 +34,8 @@ export function createPicker({
   let cloneCandidate = null;
   let parseToken = 0;
   let mode = "normal";
+  let chatsDir = null;
+  let chatSessions = [];
   const SEARCH_PLACEHOLDER_NORMAL =
     search.getAttribute("placeholder") || "Search workspace...";
   const SEARCH_PLACEHOLDER_URL = "Paste a git URL and press Enter";
@@ -56,7 +60,9 @@ export function createPicker({
 
   function removeFooters() {
     modal
-      .querySelectorAll("#picker-browse-footer, #picker-clone-footer")
+      .querySelectorAll(
+        "#picker-browse-footer, #picker-clone-footer, #picker-hint",
+      )
       .forEach((el) => el.remove());
   }
 
@@ -171,6 +177,115 @@ export function createPicker({
     search.focus();
   }
 
+  function canShowChats(dir) {
+    return !!(dir && dir.path && !dir.isBrowse && !dir.isClone);
+  }
+
+  async function enterChatsMode(dir) {
+    mode = "chats";
+    chatsDir = dir;
+    chatSessions = electronAPI.listClaudeSessions
+      ? await electronAPI.listClaudeSessions(dir.path)
+      : [];
+    search.dataset.mode = "chats";
+    search.setAttribute("placeholder", `Search chats in ${dir.name}…`);
+    search.value = "";
+    pickerSelectedIndex = 0;
+    renderChats("");
+    search.focus();
+  }
+
+  function exitChatsMode() {
+    const dir = chatsDir;
+    mode = "normal";
+    chatsDir = null;
+    chatSessions = [];
+    search.dataset.mode = "normal";
+    search.setAttribute("placeholder", SEARCH_PLACEHOLDER_NORMAL);
+    search.value = "";
+    const selectable = getFilteredDirs("").filter((d) => !d.isSeparator);
+    const idx = selectable.findIndex((d) => dir && d.path === dir.path);
+    pickerSelectedIndex = idx >= 0 ? idx : 0;
+    renderList("");
+    search.focus();
+  }
+
+  function getFilteredChats(filter) {
+    if (!filter) return chatSessions;
+    return chatSessions
+      .filter((c) => fuzzyMatch(c.title, filter))
+      .map((c) => ({ chat: c, score: fuzzyScore(c.title, filter) }))
+      .sort((a, b) => b.score - a.score)
+      .map((s) => s.chat);
+  }
+
+  function renderHint(text) {
+    const hint = document.createElement("div");
+    hint.id = "picker-hint";
+    hint.textContent = text;
+    modal.appendChild(hint);
+  }
+
+  function renderChats(filter) {
+    const chats = getFilteredChats(filter);
+    list.innerHTML = "";
+    removeFooters();
+    if (pickerSelectedIndex >= chats.length)
+      pickerSelectedIndex = Math.max(0, chats.length - 1);
+
+    const header = document.createElement("li");
+    header.className = "picker-section-header";
+    header.textContent = `${chatsDir.name} › chats`;
+    list.appendChild(header);
+
+    if (chats.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "picker-section-header picker-empty";
+      empty.textContent = filter ? "No matching chats" : "No past chats";
+      list.appendChild(empty);
+    }
+
+    const now = Date.now();
+    chats.forEach((chat, idx) => {
+      const li = document.createElement("li");
+      li.className = "picker-chat";
+      li.classList.toggle("selected", idx === pickerSelectedIndex);
+
+      const title = document.createElement("span");
+      title.className = "picker-chat-title";
+      title.textContent = chat.title;
+      li.appendChild(title);
+
+      const time = document.createElement("span");
+      time.className = "picker-time";
+      time.textContent = humanizeTime(chat.lastActivity, now);
+      li.appendChild(time);
+
+      li.addEventListener("click", () => resumeChat(chat));
+      li.addEventListener("mouseenter", () => {
+        pickerSelectedIndex = idx;
+        updateSelection();
+      });
+      list.appendChild(li);
+    });
+
+    renderHint("↵ resume · ← back · esc close");
+  }
+
+  function launch(directory, options) {
+    if (dangerousMode) {
+      onSelectDangerous(directory, options);
+    } else {
+      onSelect(directory, options);
+    }
+  }
+
+  function resumeChat(chat) {
+    const directory = chatsDir.path;
+    close();
+    launch(directory, { sessionId: chat.id });
+  }
+
   async function refreshPickerDirs() {
     const [workspaceDirs, recentWorkspaces] = await Promise.all([
       electronAPI.listWorkspaceDirs(),
@@ -242,6 +357,8 @@ export function createPicker({
     clearInlineError();
     closeContextMenu();
     mode = "normal";
+    chatsDir = null;
+    chatSessions = [];
     search.dataset.mode = "normal";
     search.setAttribute("placeholder", SEARCH_PLACEHOLDER_NORMAL);
     onClose();
@@ -379,7 +496,9 @@ export function createPicker({
         li.appendChild(pathSpan);
       }
 
-      li.addEventListener("click", () => selectItem(dir));
+      li.addEventListener("click", (e) =>
+        selectItem(dir, { continueLast: e.altKey }),
+      );
       li.addEventListener("mouseenter", () => {
         pickerSelectedIndex = idx;
         updateSelection();
@@ -412,9 +531,11 @@ export function createPicker({
     cloneFooter.textContent = "Clone repo…";
     cloneFooter.addEventListener("click", () => enterUrlMode());
     modal.appendChild(cloneFooter);
+
+    renderHint("⌥↵ continue last chat · → past chats");
   }
 
-  async function selectItem(dir) {
+  async function selectItem(dir, { continueLast = false } = {}) {
     if (dir.isClone) {
       if (dir.pending) return;
       close();
@@ -429,11 +550,7 @@ export function createPicker({
     } else {
       directory = dir.path;
     }
-    if (dangerousMode) {
-      onSelectDangerous(directory);
-    } else {
-      onSelect(directory);
-    }
+    launch(directory, continueLast ? { continueLast: true } : {});
   }
 
   async function refreshCloneCandidate(value) {
@@ -461,6 +578,11 @@ export function createPicker({
   // Wire up DOM events
   search.addEventListener("input", async () => {
     if (mode === "url") return;
+    if (mode === "chats") {
+      pickerSelectedIndex = 0;
+      renderChats(search.value);
+      return;
+    }
     pickerSelectedIndex = 0;
     const value = search.value;
     await refreshCloneCandidate(value);
@@ -494,9 +616,23 @@ export function createPicker({
       return;
     }
 
+    if (mode === "chats") {
+      handleChatsKey(e);
+      return;
+    }
+
     const selectable = getFilteredDirs(search.value).filter(
       (d) => !d.isSeparator,
     );
+    if (e.key === "ArrowRight") {
+      const target = selectable[pickerSelectedIndex];
+      const caretAtEnd = search.selectionStart === search.value.length;
+      if (caretAtEnd && canShowChats(target)) {
+        e.preventDefault();
+        await enterChatsMode(target);
+      }
+      return;
+    }
     if (e.key === "Backspace" && e.metaKey) {
       const target = selectable[pickerSelectedIndex];
       if (canDeleteDir(target)) {
@@ -518,8 +654,9 @@ export function createPicker({
       updateSelection();
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (selectable[pickerSelectedIndex]) {
-        selectItem(selectable[pickerSelectedIndex]);
+      const target = selectable[pickerSelectedIndex];
+      if (target) {
+        selectItem(target, { continueLast: e.altKey && !target.isClone });
       }
     } else if (e.key === "Tab") {
       e.preventDefault();
@@ -534,6 +671,30 @@ export function createPicker({
       close();
     }
   });
+
+  function handleChatsKey(e) {
+    const chats = getFilteredChats(search.value);
+    const backKey =
+      (e.key === "ArrowLeft" || e.key === "Backspace") && search.value === "";
+    if (backKey) {
+      e.preventDefault();
+      exitChatsMode();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      pickerSelectedIndex = Math.min(pickerSelectedIndex + 1, chats.length - 1);
+      updateSelection();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      pickerSelectedIndex = Math.max(pickerSelectedIndex - 1, 0);
+      updateSelection();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (chats[pickerSelectedIndex]) resumeChat(chats[pickerSelectedIndex]);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  }
 
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) close();

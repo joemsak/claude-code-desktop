@@ -11,6 +11,7 @@ import {
   getDisplayName as getDisplayNamePure,
   filterED3,
   isEffectiveDangerous as isEffectiveDangerousPure,
+  resolveLaunch,
 } from "./utils.js";
 
 const { electronAPI } = window;
@@ -375,6 +376,7 @@ function createTab(
     exited: false,
     _originalDir: originalDir,
     dangerousMode: !!options.dangerousMode,
+    sessionId: options.sessionId || crypto.randomUUID(),
   };
   tabs.push(tab);
 
@@ -394,6 +396,8 @@ function createTab(
   if (!options.skipSpawn) {
     electronAPI.spawnPty(id, directory, {
       dangerousMode: !!options.dangerousMode,
+      sessionId: tab.sessionId,
+      resume: !!options.resume,
     });
     electronAPI.trackWorkspace(directory);
   }
@@ -454,6 +458,8 @@ function restartTab(tab) {
   tab.terminal.clear();
   electronAPI.spawnPty(tab.id, tab.directory, {
     dangerousMode: tab.dangerousMode,
+    sessionId: tab.sessionId,
+    resume: true,
   });
 }
 
@@ -522,6 +528,7 @@ function initSortable() {
 // ===========================
 
 let pendingDirectory = null;
+let pendingLaunch = {};
 
 function createCloningTabForOrchestrator(tabId, name) {
   createTab(`Cloning ${name}…`, `Cloning ${name}…`, null, {
@@ -537,9 +544,13 @@ function respawnTabInDir(tabId, newDir, { dangerousMode }) {
   tab.customName = null;
   tab._originalDir = null;
   tab.dangerousMode = !!dangerousMode;
+  tab.sessionId = crypto.randomUUID();
   tab.exited = false;
   tab.terminal.clear();
-  electronAPI.spawnPty(tabId, newDir, { dangerousMode: !!dangerousMode });
+  electronAPI.spawnPty(tabId, newDir, {
+    dangerousMode: !!dangerousMode,
+    sessionId: tab.sessionId,
+  });
   renderSidebar();
   updateTopbar();
   scheduleSave();
@@ -599,8 +610,9 @@ const picker = createPicker({
   basename,
   getHomePath: () => homePath,
   getActiveTab,
-  onSelect: (directory) => createTab(directory),
-  onSelectDangerous: (directory) => showDangerousConfirm(directory),
+  onSelect: (directory, launch) => openWorkspace(directory, launch),
+  onSelectDangerous: (directory, launch) =>
+    showDangerousConfirm(directory, launch),
   onClone: (url) =>
     cloneOrchestrator.clone(url, { dangerousMode: isEffectiveDangerous() }),
   onClose: () => updateEmptyState(),
@@ -610,12 +622,22 @@ const picker = createPicker({
 // Dangerous Mode Confirmation
 // ===========================
 
-function showDangerousConfirm(directory) {
+async function openWorkspace(directory, launch, { dangerousMode = false } = {}) {
+  const session = await resolveLaunch(
+    directory,
+    launch,
+    electronAPI.latestClaudeSession,
+  );
+  createTab(directory, null, null, { dangerousMode, ...session });
+}
+
+function showDangerousConfirm(directory, launch = {}) {
   if (skipDangerousConfirm && defaultDangerousMode) {
-    createTab(directory, null, null, { dangerousMode: true });
+    openWorkspace(directory, launch, { dangerousMode: true });
     return;
   }
   pendingDirectory = directory;
+  pendingLaunch = launch;
   confirmNote.classList.toggle("hidden", !defaultDangerousMode);
   confirmOverlay.classList.remove("hidden");
   confirmDangerousBtn.focus();
@@ -624,18 +646,21 @@ function showDangerousConfirm(directory) {
 function closeDangerousConfirm() {
   confirmOverlay.classList.add("hidden");
   pendingDirectory = null;
+  pendingLaunch = {};
 }
 
 confirmDangerousBtn.addEventListener("click", () => {
   const dir = pendingDirectory;
+  const launch = pendingLaunch;
   closeDangerousConfirm();
-  createTab(dir, null, null, { dangerousMode: true });
+  openWorkspace(dir, launch, { dangerousMode: true });
 });
 
 confirmNormalBtn.addEventListener("click", () => {
   const dir = pendingDirectory;
+  const launch = pendingLaunch;
   closeDangerousConfirm();
-  createTab(dir);
+  openWorkspace(dir, launch);
 });
 
 confirmSettingsLink.addEventListener("click", () => {
@@ -668,6 +693,7 @@ async function saveSessionsNow() {
       directory: t.directory,
       customName: t.customName,
       dangerousMode: t.dangerousMode || false,
+      sessionId: t.sessionId,
     })),
     activeTabIndex: tabs.findIndex((t) => t.id === activeTabId),
   });
@@ -953,7 +979,11 @@ async function init() {
         tabData.directory,
         tabData.customName,
         tabData._originalDir || null,
-        { dangerousMode: tabData.dangerousMode || false },
+        {
+          dangerousMode: tabData.dangerousMode || false,
+          sessionId: tabData.sessionId,
+          resume: !!tabData.sessionId,
+        },
       );
     }
     if (data.activeTabIndex >= 0 && data.activeTabIndex < tabs.length) {

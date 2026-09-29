@@ -41,6 +41,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke("sessions:save", sessionData),
   loadSessions: () => ipcRenderer.invoke("sessions:load"),
 
+  // Claude chat history
+  listClaudeSessions: (directory) =>
+    ipcRenderer.invoke("claude-sessions:list", directory),
+  latestClaudeSession: (directory) =>
+    ipcRenderer.invoke("claude-sessions:latest", directory),
+
   // Directory picker
   listWorkspaceDirs: () => ipcRenderer.invoke("dirs:list-workspace"),
   openDirectoryDialog: () => ipcRenderer.invoke("dirs:open-dialog"),
