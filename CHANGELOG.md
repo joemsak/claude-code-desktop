@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-10-26
+
 ### Added
 - Workspace picker: press ⌥↵ (or ⌥-click) to open a workspace and continue its most recent Claude conversation.
 - Workspace picker: press → on a workspace to browse its past chats, each labeled with its title and last activity (e.g. "3 days ago"). Type to filter, ↵ to resume, ← to go back.
