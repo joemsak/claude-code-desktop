@@ -467,6 +467,10 @@ function buildMenu(defaultDangerous) {
 
 // App lifecycle
 app.whenReady().then(async () => {
+  // Packaged builds get the icon from the bundle; dev runs need it set explicitly
+  if (!app.isPackaged && app.dock) {
+    app.dock.setIcon(path.join(__dirname, "../../build/icon.png"));
+  }
   const sessionData = sessionStore.load() || sessionStore.DEFAULT_SESSION;
   createWindow(sessionData);
   buildMenu(sessionData.defaultDangerousMode || false);

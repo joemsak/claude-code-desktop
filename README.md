@@ -18,11 +18,13 @@ When you create a new tab (**Cmd+T**), a picker lists directories from `~/worksp
 
 Paste a git URL into the search to clone it into your workspace directory and open it automatically, or pick **Clone repo…** from the footer for a dedicated URL entry mode. If the target folder already exists, the existing workspace opens instead of re-cloning.
 
+Press **⌥↵** (or ⌥-click) on a workspace to continue its most recent Claude conversation. Press **→** to browse that workspace's past chats — each shows its title and last activity. Type to filter, **↵** to resume, **←** to go back.
+
 **Right-click** (or Cmd-click) a workspace row for "Remove from recents" / "Move to Trash". **Cmd+⌫** on the selected row trashes it directly. Trashed folders go to the system Trash (reversible).
 
 ### Session persistence
 
-All open tabs, their directories, custom names, sidebar width, and window position are saved automatically when you quit. On next launch, everything is restored exactly as you left it. If a saved directory no longer exists, the tab falls back to your home directory and shows a warning indicator.
+All open tabs, their directories, custom names, sidebar width, and window position are saved automatically when you quit. On next launch, everything is restored exactly as you left it. Each tab is tied to its Claude session ID, so relaunching or restarting a tab resumes the same conversation (`claude --resume <id>`). If a saved directory no longer exists, the tab falls back to your home directory and shows a warning indicator.
 
 ### Tab management
 
