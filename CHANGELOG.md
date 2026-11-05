@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Sessions now survive quitting the app. Each tab runs Claude inside a tmux session (`ccd-<session id>`); quitting only detaches, and relaunching reattaches to the live session. Closing a tab ends it. Requires tmux; without it tabs behave as before.
+
+### Changed
+- The "You have active sessions" quit warning no longer appears when every open tab is tmux-backed, since quitting no longer ends them.
+
 ## [3.8.0] - 2026-10-26
 
 ### Added
