@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.send("pty:resize", tabId, cols, rows),
   killPty: (tabId) => ipcRenderer.send("pty:kill", tabId),
   getPtyCwd: (tabId) => ipcRenderer.invoke("pty:cwd", tabId),
+  getPersistence: () => ipcRenderer.invoke("pty:persistence"),
 
   // PTY events (main -> renderer)
   onPtyData: (callback) =>

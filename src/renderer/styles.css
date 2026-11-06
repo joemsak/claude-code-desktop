@@ -125,6 +125,13 @@ body {
   color: var(--warning);
 }
 
+#persistence-note {
+  margin-left: auto;
+  color: var(--warning);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
 #app {
   display: flex;
   height: calc(100vh - 37px); /* subtract topbar height + border */

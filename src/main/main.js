@@ -174,6 +174,10 @@ ipcMain.handle("pty:cwd", (_event, tabId) => {
   return ptyManager.getCwd(tabId);
 });
 
+ipcMain.handle("pty:persistence", () => {
+  return ptyManager.persistent();
+});
+
 // IPC: Session persistence
 ipcMain.handle("sessions:save", (_event, sessionData) => {
   if (

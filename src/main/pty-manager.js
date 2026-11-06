@@ -165,6 +165,10 @@ function createManager(ptyModule, execModule, preSpawnHook, config) {
     }
   }
 
+  function persistent() {
+    return !!tmuxPath;
+  }
+
   // tmux-backed tabs survive quitting, so they don't warrant a quit warning.
   function hasActive() {
     for (const [, entry] of ptys) {
@@ -173,7 +177,16 @@ function createManager(ptyModule, execModule, preSpawnHook, config) {
     return false;
   }
 
-  return { spawn, write, resize, kill, killAll, getCwd, hasActive };
+  return {
+    spawn,
+    write,
+    resize,
+    kill,
+    killAll,
+    getCwd,
+    hasActive,
+    persistent,
+  };
 }
 
 const defaultManager = createManager(undefined, undefined, undefined, {

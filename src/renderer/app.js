@@ -955,6 +955,9 @@ async function init() {
   defaultDangerousMode = startupSettings.defaultDangerousMode || false;
   skipDangerousConfirm = startupSettings.skipDangerousConfirm || false;
   updateEmptyState();
+  if (!(await electronAPI.getPersistence())) {
+    document.getElementById("persistence-note").classList.remove("hidden");
+  }
   const customThemes = await electronAPI.listCustomThemes();
   currentTheme = getThemeByName(
     startupSettings.theme || DEFAULT_THEME_NAME,
