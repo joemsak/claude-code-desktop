@@ -66,6 +66,8 @@ function createManager(ptyModule, execModule, preSpawnHook, config) {
       ptyProcess = ptyLib.spawn(
         tmuxPath,
         [
+          // Dock-launched apps have no LANG, so tmux would draw non-ASCII as "_"
+          "-u",
           "new-session", "-A", "-s", tmuxSession, "-c", directory,
           ...shellArgv,
           ";", "set-option", "-t", tmuxSession, "status", "off",
@@ -128,7 +130,7 @@ function createManager(ptyModule, execModule, preSpawnHook, config) {
     if (entry.tmuxSession) {
       try {
         const out = execFn(
-          `"${tmuxPath}" display-message -p -t ${entry.tmuxSession} "#{pane_current_path}"`,
+          `"${tmuxPath}" -u display-message -p -t ${entry.tmuxSession} "#{pane_current_path}"`,
           { encoding: "utf-8", timeout: 2000 },
         );
         return String(out).trim() || null;

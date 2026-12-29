@@ -39,8 +39,8 @@ describe("pty-manager tmux persistence", () => {
     manager.spawn("tab", "/work/proj", vi.fn(), vi.fn(), { sessionId: ID });
     const [file, args, opts] = ptyModule.spawn.mock.calls[0];
     expect(file).toBe(TMUX);
-    expect(args.slice(0, 6)).toEqual([
-      "new-session", "-A", "-s", `ccd-${ID}`, "-c", "/work/proj",
+    expect(args.slice(0, 7)).toEqual([
+      "-u", "new-session", "-A", "-s", `ccd-${ID}`, "-c", "/work/proj",
     ]);
     expect(args.join(" ")).toContain(`exec claude --session-id ${ID}`);
     expect(opts.cwd).toBe("/work/proj");
@@ -107,6 +107,8 @@ describe("pty-manager tmux persistence", () => {
     manager.spawn("tab", "/work/proj", vi.fn(), vi.fn(), { sessionId: ID });
     expect(manager.getCwd("tab")).toBe("/work/proj/sub");
     const cmd = exec.mock.calls.map((c) => c[0]).find((c) => c.includes("pane_current_path"));
+    // Without -u, tmux prints "_" for non-ASCII path characters
+    expect(cmd).toContain(`"${TMUX}" -u display-message`);
     expect(cmd).toContain(`-t ccd-${ID}`);
   });
 });
