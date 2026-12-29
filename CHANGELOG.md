@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.9.1] - 2026-12-29
+
 ### Fixed
 - Non-ASCII characters no longer show up as `_` when the app is launched from the Dock or Finder
 
