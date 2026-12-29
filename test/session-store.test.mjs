@@ -38,7 +38,7 @@ describe('session-store', () => {
       expect(store.load()).toBeNull();
     });
 
-    it('loads session with empty tabs (preserves recentWorkspaces)', () => {
+    it('loads session with empty tabs', () => {
       const data = { version: 1, tabs: [], recentWorkspaces: [{ path: '/foo', count: 3, lastUsed: 1 }] };
       fs.writeFileSync(sessionFile, JSON.stringify(data));
       const result = store.load();
@@ -123,19 +123,6 @@ describe('session-store', () => {
       expect(written).toEqual(data);
     });
 
-    it('preserves recentWorkspaces when saving tabs', () => {
-      // trackWorkspace writes recentWorkspaces to the file
-      store.trackWorkspace('/path/preserve-test');
-      const before = JSON.parse(fs.readFileSync(sessionFile, 'utf-8'));
-      expect(before.recentWorkspaces).toHaveLength(1);
-
-      // save() writes tabs — should not lose recentWorkspaces
-      store.save({ version: 1, tabs: [{ directory: tmpDir }], activeTabIndex: 0 });
-      const after = JSON.parse(fs.readFileSync(sessionFile, 'utf-8'));
-      expect(after.recentWorkspaces).toHaveLength(1);
-      expect(after.recentWorkspaces[0].path).toBe('/path/preserve-test');
-    });
-
     it('overwrites existing session file', () => {
       store.save({ version: 1, tabs: [{ directory: '/a' }], activeTabIndex: 0 });
       store.save({ version: 1, tabs: [{ directory: '/b' }], activeTabIndex: 0 });
@@ -157,15 +144,11 @@ describe('session-store', () => {
   });
 
   describe('DEFAULT_SESSION', () => {
-    it('has empty tabs array so first launch opens the picker', () => {
+    it('has empty tabs array so first launch shows the welcome screen', () => {
       expect(store.DEFAULT_SESSION.version).toBe(1);
       expect(store.DEFAULT_SESSION.tabs).toEqual([]);
       expect(store.DEFAULT_SESSION.activeTabIndex).toBe(0);
       expect(store.DEFAULT_SESSION.sidebarWidth).toBe(200);
-    });
-
-    it('has empty recentWorkspaces array', () => {
-      expect(store.DEFAULT_SESSION.recentWorkspaces).toEqual([]);
     });
 
     it("has default theme of Catppuccin Mocha", () => {
@@ -186,17 +169,7 @@ describe('session-store', () => {
     });
   });
 
-  describe('workspaceDir', () => {
-    it('DEFAULT_SESSION includes workspaceDir as ~/workspace', () => {
-      expect(store.DEFAULT_SESSION.workspaceDir).toMatch(/\/workspace$/);
-    });
-
-    it('load returns saved workspaceDir', () => {
-      const data = { version: 1, tabs: [], workspaceDir: '/custom/path' };
-      fs.writeFileSync(sessionFile, JSON.stringify(data));
-      const result = store.load();
-      expect(result.workspaceDir).toBe('/custom/path');
-    });
+  describe('settings loading', () => {
 
     it("load migrates old default fontFamily to include JetBrainsMono", () => {
       const oldDefault = '"MesloLGS Nerd Font", Menlo, Monaco, "Courier New", monospace';
@@ -227,37 +200,6 @@ describe('session-store', () => {
       expect(result.theme).toBe("Dracula");
       expect(result.fontFamily).toBe("Fira Code");
       expect(result.fontSize).toBe(16);
-    });
-  });
-
-  describe('trackWorkspace', () => {
-    it('adds a new workspace with count 1', () => {
-      store.trackWorkspace('/path/add-test');
-      const data = JSON.parse(fs.readFileSync(sessionFile, 'utf-8'));
-      expect(data.recentWorkspaces).toHaveLength(1);
-      expect(data.recentWorkspaces[0].path).toBe('/path/add-test');
-      expect(data.recentWorkspaces[0].count).toBe(1);
-      expect(data.recentWorkspaces[0].lastUsed).toBeDefined();
-    });
-
-    it('increments count for an existing workspace', () => {
-      store.trackWorkspace('/path/incr-test');
-      store.trackWorkspace('/path/incr-test');
-      const data = JSON.parse(fs.readFileSync(sessionFile, 'utf-8'));
-      const entry = data.recentWorkspaces.find((r) => r.path === '/path/incr-test');
-      expect(entry.count).toBe(2);
-    });
-
-    it('most recently tracked workspace is first', () => {
-      store.trackWorkspace('/path/sort-a');
-      store.trackWorkspace('/path/sort-b');
-      const data = JSON.parse(fs.readFileSync(sessionFile, 'utf-8'));
-      // sort-b was tracked last, so it should be first (or tied)
-      const paths = data.recentWorkspaces.map((r) => r.path);
-      expect(paths).toContain('/path/sort-a');
-      expect(paths).toContain('/path/sort-b');
-      // The last-tracked item should be at index 0 or tied at same timestamp
-      expect(data.recentWorkspaces[0].path).toBe('/path/sort-b');
     });
   });
 });

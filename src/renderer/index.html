@@ -24,24 +24,16 @@
       <div class="empty-state-content">
         <div class="empty-state-icon">&#x2318;</div>
         <h2>Claude Code Desktop</h2>
-        <p>Open a workspace to start a session</p>
-        <div id="empty-state-recents"></div>
-        <button id="empty-state-open-btn">Browse Other...</button>
+        <p>Start a session in ~/workspace</p>
+        <button id="empty-state-open-btn">New Workspace</button>
         <div class="empty-state-shortcuts">
-          <span class="empty-state-hint"><kbd>Cmd+T</kbd> picker</span>
+          <span class="empty-state-hint"><kbd>Cmd+T</kbd> new workspace</span>
           <span class="empty-state-hint"><kbd>Cmd+,</kbd> settings</span>
         </div>
         <div id="empty-state-shift-hint" class="empty-state-shift-hint">
           Hold <kbd>Shift</kbd> to skip permissions
         </div>
       </div>
-    </div>
-  </div>
-
-  <div id="picker-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Workspace picker">
-    <div id="picker-modal">
-      <input id="picker-search" type="text" placeholder="Search workspace..." autocomplete="off" spellcheck="false">
-      <ul id="picker-list"></ul>
     </div>
   </div>
 
@@ -67,14 +59,6 @@
           <input id="settings-font-size" type="number" min="8" max="32" class="settings-input settings-input-narrow">
         </div>
         <div class="settings-group settings-separator"></div>
-        <div class="settings-group">
-          <label class="settings-label">Workspace Directory</label>
-          <p class="settings-hint">Directory to scan for project folders in the workspace picker</p>
-          <div class="settings-row">
-            <input id="settings-workspace-dir" type="text" spellcheck="false" autocomplete="off">
-            <button id="settings-browse-btn">Browse</button>
-          </div>
-        </div>
         <div class="settings-group">
           <label class="settings-label">Custom Themes</label>
           <p class="settings-hint">Drop .json theme files in the themes folder</p>

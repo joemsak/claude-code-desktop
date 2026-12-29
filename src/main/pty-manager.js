@@ -43,52 +43,37 @@ function createManager(ptyModule, execModule, preSpawnHook, config) {
 
     cleanEnv.COLORTERM = "truecolor";
 
-    const customCommand = options && options.command;
     let ptyProcess;
     let tmuxSession = null;
-    if (customCommand && customCommand.type === "git-clone") {
+    onPreSpawn(cleanEnv);
+    const shell = process.env.SHELL || "/bin/zsh";
+    const flag =
+      options && options.dangerousMode
+        ? " --dangerously-skip-permissions"
+        : "";
+    const cmd = `source ~/.zshrc 2>/dev/null; exec claude${flag}${sessionFlag(options)}`;
+    const shellArgv = [shell, "-l", "-c", cmd];
+    const spawnOpts = {
+      name: "xterm-256color",
+      cols: 80,
+      rows: 24,
+      cwd: directory,
+      env: cleanEnv,
+    };
+    if (tmuxPath && options && isSessionId(options.sessionId)) {
+      // -A attaches to the session if it survived an app quit, else creates it.
+      tmuxSession = tmuxSessionName(options.sessionId);
       ptyProcess = ptyLib.spawn(
-        "git",
-        ["clone", customCommand.url, customCommand.name],
-        {
-          name: "xterm-256color",
-          cols: 80,
-          rows: 24,
-          cwd: directory,
-          env: cleanEnv,
-        },
+        tmuxPath,
+        [
+          "new-session", "-A", "-s", tmuxSession, "-c", directory,
+          ...shellArgv,
+          ";", "set-option", "-t", tmuxSession, "status", "off",
+        ],
+        spawnOpts,
       );
     } else {
-      onPreSpawn(cleanEnv);
-      const shell = process.env.SHELL || "/bin/zsh";
-      const flag =
-        options && options.dangerousMode
-          ? " --dangerously-skip-permissions"
-          : "";
-      const cmd = `source ~/.zshrc 2>/dev/null; exec claude${flag}${sessionFlag(options)}`;
-      const shellArgv = [shell, "-l", "-c", cmd];
-      const spawnOpts = {
-        name: "xterm-256color",
-        cols: 80,
-        rows: 24,
-        cwd: directory,
-        env: cleanEnv,
-      };
-      if (tmuxPath && options && isSessionId(options.sessionId)) {
-        // -A attaches to the session if it survived an app quit, else creates it.
-        tmuxSession = tmuxSessionName(options.sessionId);
-        ptyProcess = ptyLib.spawn(
-          tmuxPath,
-          [
-            "new-session", "-A", "-s", tmuxSession, "-c", directory,
-            ...shellArgv,
-            ";", "set-option", "-t", tmuxSession, "status", "off",
-          ],
-          spawnOpts,
-        );
-      } else {
-        ptyProcess = ptyLib.spawn(shell, shellArgv.slice(1), spawnOpts);
-      }
+      ptyProcess = ptyLib.spawn(shell, shellArgv.slice(1), spawnOpts);
     }
 
     ptyProcess.onData((data) => onData(tabId, data));

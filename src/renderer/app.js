@@ -3,15 +3,11 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { getThemeByName, applyTheme, DEFAULT_THEME_NAME } from "./themes.js";
 import Sortable from "sortablejs";
-import { createPicker } from "./picker.js";
 import { createSettings } from "./settings.js";
-import { createCloneOrchestrator } from "./clone-flow.js";
 import {
-  basename,
   getDisplayName as getDisplayNamePure,
   filterED3,
   isEffectiveDangerous as isEffectiveDangerousPure,
-  resolveLaunch,
 } from "./utils.js";
 
 const { electronAPI } = window;
@@ -29,28 +25,24 @@ let currentFontSize = 14;
 let defaultDangerousMode = false;
 let skipDangerousConfirm = false;
 let shiftHeld = false;
+let finishRename = null; // set while a workspace name is being edited
+
+const DEFAULT_WORKSPACE_NAME = "Untitled workspace";
 
 // --- DOM refs ---
 const tabListEl = document.getElementById("tab-list");
 const terminalContainer = document.getElementById("terminal-container");
-const pickerOverlay = document.getElementById("picker-overlay");
-const pickerSearch = document.getElementById("picker-search");
-const pickerList = document.getElementById("picker-list");
-const pickerModal = document.getElementById("picker-modal");
 const sidebarEl = document.getElementById("sidebar");
 const resizeHandle = document.getElementById("sidebar-resize-handle");
 const emptyStateEl = document.getElementById("empty-state");
 const topbarPathEl = document.getElementById("topbar-path");
 const topbarNameEl = document.getElementById("topbar-name");
 const emptyStateOpenBtn = document.getElementById("empty-state-open-btn");
-const emptyStateRecents = document.getElementById("empty-state-recents");
 const emptyStateShiftHint = document.getElementById("empty-state-shift-hint");
 const followIndicator = document.getElementById("follow-indicator");
 const topbarEl = document.getElementById("topbar");
 const settingsOverlay = document.getElementById("settings-overlay");
 const settingsCloseBtn = document.getElementById("settings-close");
-const settingsWorkspaceDir = document.getElementById("settings-workspace-dir");
-const settingsBrowseBtn = document.getElementById("settings-browse-btn");
 const settingsThemeSelect = document.getElementById("settings-theme");
 const settingsFontFamily = document.getElementById("settings-font-family");
 const settingsFontSize = document.getElementById("settings-font-size");
@@ -142,19 +134,18 @@ function isEffectiveDangerous() {
 function getModeLabels(isDangerous) {
   return {
     buttonText: isDangerous
-      ? "Browse (Skip Permissions)..."
-      : "Browse Other...",
+      ? "New Workspace (Skip Permissions)"
+      : "New Workspace",
     shiftHint: isDangerous
       ? "Hold <kbd>Shift</kbd> for standard mode"
       : "Hold <kbd>Shift</kbd> to skip permissions",
   };
 }
 
-async function updateEmptyState() {
+function updateEmptyState() {
   if (tabs.length === 0) {
     emptyStateEl.classList.remove("hidden");
     terminalContainer.classList.add("hidden");
-    await renderEmptyStateRecents();
     // Apply default-dangerous styling and hint text
     emptyStateEl.classList.toggle(
       "empty-default-dangerous",
@@ -171,11 +162,6 @@ async function updateEmptyState() {
 
 function updateShiftState(pressed) {
   shiftHeld = pressed;
-
-  // Toggle picker dangerous state if picker is open
-  if (!pickerOverlay.classList.contains("hidden")) {
-    picker.updateDangerousState(isEffectiveDangerous());
-  }
 
   // Only apply empty-state visual transform when empty state is visible
   if (tabs.length > 0) return;
@@ -207,49 +193,13 @@ function updateShiftState(pressed) {
   emptyStateOpenBtn.textContent = labels.buttonText;
 }
 
-async function renderEmptyStateRecents() {
-  const recents = await electronAPI.getRecentWorkspaces();
-  emptyStateRecents.innerHTML = "";
-  if (recents.length === 0) return;
-
-  const label = document.createElement("div");
-  label.className = "empty-recents-label";
-  label.textContent = "Recent";
-  emptyStateRecents.appendChild(label);
-
-  const list = document.createElement("div");
-  list.className = "empty-recents-list";
-
-  for (const r of recents.slice(0, 3)) {
-    const item = document.createElement("div");
-    item.className = "empty-recents-item";
-
-    const name = document.createElement("span");
-    name.textContent = basename(r.path);
-    item.appendChild(name);
-
-    const pathSpan = document.createElement("span");
-    pathSpan.className = "empty-recents-path";
-    pathSpan.textContent = r.path.replace(homePath, "~");
-    item.appendChild(pathSpan);
-
-    item.addEventListener("click", () => {
-      if (isEffectiveDangerous()) {
-        showDangerousConfirm(r.path);
-      } else {
-        createTab(r.path);
-      }
-    });
-    list.appendChild(item);
-  }
-  emptyStateRecents.appendChild(list);
-}
-
 // ===========================
 // Sidebar Rendering
 // ===========================
 
 function renderSidebar() {
+  // Re-rendering would remove the rename input and end the edit
+  if (finishRename) return;
   tabListEl.innerHTML = "";
   for (const tab of tabs) {
     const el = document.createElement("div");
@@ -393,14 +343,11 @@ function createTab(
     electronAPI.writePty(id, data);
   });
 
-  if (!options.skipSpawn) {
-    electronAPI.spawnPty(id, directory, {
-      dangerousMode: !!options.dangerousMode,
-      sessionId: tab.sessionId,
-      resume: !!options.resume,
-    });
-    electronAPI.trackWorkspace(directory);
-  }
+  electronAPI.spawnPty(id, directory, {
+    dangerousMode: !!options.dangerousMode,
+    sessionId: tab.sessionId,
+    resume: !!options.resume,
+  });
   updateEmptyState();
   switchTab(id);
   // Delayed refit for first tab after empty state (container was display:none)
@@ -413,6 +360,7 @@ function createTab(
 }
 
 function switchTab(tabId) {
+  finishRename?.(true);
   activeTabId = tabId;
   for (const tab of tabs) {
     const isActive = tab.id === tabId;
@@ -422,7 +370,7 @@ function switchTab(tabId) {
         requestAnimationFrame(() => {
           tab.fitAddon.fit();
           electronAPI.resizePty(tab.id, tab.terminal.cols, tab.terminal.rows);
-          tab.terminal.focus();
+          if (!finishRename) tab.terminal.focus();
           updateFollowIndicator();
         });
       });
@@ -436,6 +384,7 @@ function closeTab(tabId) {
   const tab = tabs.find((t) => t.id === tabId);
   if (!tab) return;
 
+  finishRename?.(true);
   const index = tabs.indexOf(tab);
   destroyTab(tab);
   updateEmptyState();
@@ -468,6 +417,7 @@ function restartTab(tab) {
 // ===========================
 
 function startRename(tab, nameSpan) {
+  finishRename?.(true);
   const input = document.createElement("input");
   input.type = "text";
   input.className = "rename-input";
@@ -481,24 +431,31 @@ function startRename(tab, nameSpan) {
   input.addEventListener("mousedown", (e) => e.stopPropagation());
   input.addEventListener("click", (e) => e.stopPropagation());
 
-  let finished = false;
   const finish = (save) => {
-    if (finished) return;
-    finished = true;
+    if (finishRename !== finish) return;
+    finishRename = null;
     if (save && input.value.trim()) {
       tab.customName = input.value.trim();
     }
     input.replaceWith(nameSpan);
     nameSpan.textContent = getDisplayName(tab);
+    updateTopbar();
     if (save) scheduleSave();
   };
+  finishRename = finish;
 
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") finish(true);
-    if (e.key === "Escape") finish(false);
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      finish(e.key === "Enter");
+      getActiveTab()?.terminal.focus();
+    }
     e.stopPropagation();
   });
-  input.addEventListener("blur", () => finish(true));
+  input.addEventListener("blur", () => {
+    // Switching apps also blurs; keep editing so focus returns to the name
+    if (document.hasFocus()) finish(true);
+  });
 }
 
 // ===========================
@@ -524,120 +481,35 @@ function initSortable() {
 }
 
 // ===========================
-// Directory Picker
+// New Workspace
 // ===========================
 
-let pendingDirectory = null;
-let pendingLaunch = {};
-
-function createCloningTabForOrchestrator(tabId, name) {
-  createTab(`Cloning ${name}…`, `Cloning ${name}…`, null, {
-    tabId,
-    skipSpawn: true,
+async function createWorkspace({ dangerousMode = false } = {}) {
+  const directory = (await electronAPI.getWorkspacePath()) || homePath;
+  const tab = createTab(directory, DEFAULT_WORKSPACE_NAME, null, {
+    dangerousMode,
   });
+  const nameSpan = tabListEl.querySelector(`[data-tab-id="${tab.id}"] .tab-name`);
+  startRename(tab, nameSpan);
 }
 
-function respawnTabInDir(tabId, newDir, { dangerousMode }) {
-  const tab = tabs.find((t) => t.id === tabId);
-  if (!tab) return;
-  tab.directory = newDir;
-  tab.customName = null;
-  tab._originalDir = null;
-  tab.dangerousMode = !!dangerousMode;
-  tab.sessionId = crypto.randomUUID();
-  tab.exited = false;
-  tab.terminal.clear();
-  electronAPI.spawnPty(tabId, newDir, {
-    dangerousMode: !!dangerousMode,
-    sessionId: tab.sessionId,
-  });
-  renderSidebar();
-  updateTopbar();
-  scheduleSave();
+function newWorkspace(dangerous) {
+  if (dangerous) {
+    showDangerousConfirm();
+  } else {
+    createWorkspace();
+  }
 }
-
-function renderCloneRetryBanner(tabId, retry, closeFn) {
-  const tab = tabs.find((t) => t.id === tabId);
-  if (!tab) return;
-  clearCloneRetryBanner(tabId);
-  const banner = document.createElement("div");
-  banner.className = "clone-retry-banner";
-  banner.dataset.tabId = tabId;
-
-  const label = document.createElement("span");
-  label.textContent = "Clone failed";
-  banner.appendChild(label);
-
-  const retryBtn = document.createElement("button");
-  retryBtn.textContent = "Retry";
-  retryBtn.addEventListener("click", () => retry());
-  banner.appendChild(retryBtn);
-
-  const closeBtn = document.createElement("button");
-  closeBtn.textContent = "Close tab";
-  closeBtn.addEventListener("click", () => closeFn());
-  banner.appendChild(closeBtn);
-
-  tab.wrapper.insertBefore(banner, tab.wrapper.firstChild);
-}
-
-function clearCloneRetryBanner(tabId) {
-  const tab = tabs.find((t) => t.id === tabId);
-  if (!tab) return;
-  const existing = tab.wrapper.querySelector(".clone-retry-banner");
-  if (existing) existing.remove();
-}
-
-const cloneOrchestrator = createCloneOrchestrator({
-  electronAPI,
-  createCloningTab: createCloningTabForOrchestrator,
-  respawnInDir: respawnTabInDir,
-  renderRetryBanner: renderCloneRetryBanner,
-  clearRetryBanner: clearCloneRetryBanner,
-  closeTab,
-  openExistingDir: (dir, { dangerousMode }) =>
-    createTab(dir, null, null, { dangerousMode: !!dangerousMode }),
-});
-
-const picker = createPicker({
-  dom: {
-    overlay: pickerOverlay,
-    search: pickerSearch,
-    list: pickerList,
-    modal: pickerModal,
-  },
-  electronAPI,
-  basename,
-  getHomePath: () => homePath,
-  getActiveTab,
-  onSelect: (directory, launch) => openWorkspace(directory, launch),
-  onSelectDangerous: (directory, launch) =>
-    showDangerousConfirm(directory, launch),
-  onClone: (url) =>
-    cloneOrchestrator.clone(url, { dangerousMode: isEffectiveDangerous() }),
-  onClose: () => updateEmptyState(),
-});
 
 // ===========================
 // Dangerous Mode Confirmation
 // ===========================
 
-async function openWorkspace(directory, launch, { dangerousMode = false } = {}) {
-  const session = await resolveLaunch(
-    directory,
-    launch,
-    electronAPI.latestClaudeSession,
-  );
-  createTab(directory, null, null, { dangerousMode, ...session });
-}
-
-function showDangerousConfirm(directory, launch = {}) {
+function showDangerousConfirm() {
   if (skipDangerousConfirm && defaultDangerousMode) {
-    openWorkspace(directory, launch, { dangerousMode: true });
+    createWorkspace({ dangerousMode: true });
     return;
   }
-  pendingDirectory = directory;
-  pendingLaunch = launch;
   confirmNote.classList.toggle("hidden", !defaultDangerousMode);
   confirmOverlay.classList.remove("hidden");
   confirmDangerousBtn.focus();
@@ -645,22 +517,16 @@ function showDangerousConfirm(directory, launch = {}) {
 
 function closeDangerousConfirm() {
   confirmOverlay.classList.add("hidden");
-  pendingDirectory = null;
-  pendingLaunch = {};
 }
 
 confirmDangerousBtn.addEventListener("click", () => {
-  const dir = pendingDirectory;
-  const launch = pendingLaunch;
   closeDangerousConfirm();
-  openWorkspace(dir, launch, { dangerousMode: true });
+  createWorkspace({ dangerousMode: true });
 });
 
 confirmNormalBtn.addEventListener("click", () => {
-  const dir = pendingDirectory;
-  const launch = pendingLaunch;
   closeDangerousConfirm();
-  openWorkspace(dir, launch);
+  createWorkspace();
 });
 
 confirmSettingsLink.addEventListener("click", () => {
@@ -710,8 +576,7 @@ electronAPI.onPtyData((tabId, data) => {
   tab.terminal.write(filterED3(data));
 });
 
-electronAPI.onPtyExit((tabId, exitCode) => {
-  if (cloneOrchestrator.handlePtyExit(tabId, exitCode)) return;
+electronAPI.onPtyExit((tabId) => {
   const tab = tabs.find((t) => t.id === tabId);
   if (tab) {
     tab.exited = true;
@@ -727,8 +592,8 @@ electronAPI.onPtyExit((tabId, exitCode) => {
 // Menu Events
 // ===========================
 
-electronAPI.onNewTab(() => picker.open(defaultDangerousMode));
-electronAPI.onNewTabDangerous(() => picker.open(!defaultDangerousMode));
+electronAPI.onNewTab(() => newWorkspace(defaultDangerousMode));
+electronAPI.onNewTabDangerous(() => newWorkspace(!defaultDangerousMode));
 electronAPI.onCloseTab(() => {
   if (activeTabId) closeTab(activeTabId);
 });
@@ -818,7 +683,13 @@ window.addEventListener("blur", () => {
 });
 
 emptyStateOpenBtn.addEventListener("click", () => {
-  picker.open(isEffectiveDangerous());
+  newWorkspace(isEffectiveDangerous());
+});
+
+// Double-clicking empty sidebar space, not an existing entry
+sidebarEl.addEventListener("dblclick", (e) => {
+  if (e.target !== sidebarEl && e.target !== tabListEl) return;
+  newWorkspace(isEffectiveDangerous());
 });
 
 // ===========================
@@ -876,8 +747,6 @@ const settings = createSettings({
   dom: {
     overlay: settingsOverlay,
     closeBtn: settingsCloseBtn,
-    workspaceDir: settingsWorkspaceDir,
-    browseBtn: settingsBrowseBtn,
     themeSelect: settingsThemeSelect,
     fontFamily: settingsFontFamily,
     fontSize: settingsFontSize,
@@ -975,7 +844,7 @@ async function init() {
   await document.fonts.ready;
 
   if (!data.tabs || data.tabs.length === 0) {
-    // Show welcome screen — user can open picker with Cmd+T or click Browse
+    // Show welcome screen — user can create a workspace with Cmd+T or the button
   } else {
     for (const tabData of data.tabs) {
       createTab(

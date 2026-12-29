@@ -1,26 +1,16 @@
 # Claude Code Desktop
 
-A native macOS terminal multiplexer for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Manage multiple Claude Code sessions in tabs, each rooted in a different project directory, with session persistence across restarts.
+A native macOS terminal multiplexer for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Manage multiple named Claude Code sessions, each starting in `~/workspace`, with session persistence across restarts.
 
 ## Features
 
 ### Multi-tab terminal sessions
 
-Open multiple Claude Code sessions side-by-side in a tabbed interface. Each tab spawns an independent terminal running `claude` in your chosen directory. Switch between tabs with **Cmd+1–9** or **Cmd+Shift+[** / **Cmd+Shift+]**.
+Open multiple Claude Code sessions side-by-side in a tabbed interface. Each tab spawns an independent terminal running `claude` in `~/workspace`. Switch between tabs with **Cmd+1–9** or **Cmd+Shift+[** / **Cmd+Shift+]**.
 
-### Welcome screen
+### New workspaces
 
-On startup (with no open tabs), a welcome screen shows your recent workspaces for one-click access. Press **Cmd+T** or click "Browse" to open the workspace picker. Hold **Shift** to toggle between standard and skip-permissions mode — the welcome screen visually transforms to show which mode is active.
-
-### Workspace picker
-
-When you create a new tab (**Cmd+T**), a picker lists directories from `~/workspace/`. Your 5 most recently used workspaces appear at the top for quick access. Type to fuzzy-filter (e.g. "ccd" matches "claude-code-desktop"), use arrow keys to navigate, or click "Browse..." to open any directory on disk. Hold **Shift** while the picker is open to toggle between standard and dangerous mode.
-
-Paste a git URL into the search to clone it into your workspace directory and open it automatically, or pick **Clone repo…** from the footer for a dedicated URL entry mode. If the target folder already exists, the existing workspace opens instead of re-cloning.
-
-Press **⌥↵** (or ⌥-click) on a workspace to continue its most recent Claude conversation. Press **→** to browse that workspace's past chats — each shows its title and last activity. Type to filter, **↵** to resume, **←** to go back.
-
-**Right-click** (or Cmd-click) a workspace row for "Remove from recents" / "Move to Trash". **Cmd+⌫** on the selected row trashes it directly. Trashed folders go to the system Trash (reversible).
+Press **Cmd+T** or **Cmd+N**, double-click empty space in the sidebar, or use the welcome screen button. The session starts in `~/workspace` as "Untitled workspace" with the name selected: type to rename it, **Enter** to confirm, **Esc** to keep the default. Hold **Shift** while double-clicking or clicking the button to toggle between standard and skip-permissions mode.
 
 ### Session persistence
 
@@ -63,14 +53,14 @@ If you have [claude-devtools](https://github.com/matt1398/claude-devtools) insta
 
 ### Settings
 
-Press **Cmd+,** to open the settings panel. Configure your theme, terminal font family and size, workspace directory, and dangerous mode default.
+Press **Cmd+,** to open the settings panel. Configure your theme, terminal font family and size, and dangerous mode default.
 
 ### Keyboard shortcuts
 
 | Shortcut | Action |
 |---|---|
-| **Cmd+T** | New tab (or dangerous mode if default is flipped) |
-| **Cmd+Shift+T** | New tab in opposite mode |
+| **Cmd+T** / **Cmd+N** | New workspace (or dangerous mode if default is flipped) |
+| **Cmd+Shift+T** | New workspace in opposite mode |
 | **Cmd+W** | Close tab |
 | **Cmd+,** | Settings |
 | **Cmd+Shift+D** | Open Claude DevTools |

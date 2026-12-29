@@ -11,12 +11,6 @@ describe('modal overlay fade animation', () => {
     expect(cssSource).toContain('@keyframes fadeIn');
   });
 
-  it('picker overlay uses fade animation', () => {
-    const pickerBlock = cssSource.match(/#picker-overlay\s*\{[^}]*\}/);
-    expect(pickerBlock).not.toBeNull();
-    expect(pickerBlock[0]).toContain('animation');
-  });
-
   it('settings overlay uses fade animation', () => {
     const settingsBlock = cssSource.match(/#settings-overlay\s*\{[^}]*\}/);
     expect(settingsBlock).not.toBeNull();

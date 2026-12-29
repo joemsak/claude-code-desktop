@@ -25,8 +25,6 @@ export function createSettings({
   const {
     overlay,
     closeBtn,
-    workspaceDir,
-    browseBtn,
     themeSelect,
     fontFamily,
     fontSize,
@@ -39,8 +37,6 @@ export function createSettings({
   async function open() {
     const settings = await electronAPI.loadSettings();
     const state = getState();
-    workspaceDir.value = settings.workspaceDir || "";
-
     // Populate theme dropdown
     const customThemes = await electronAPI.listCustomThemes();
     themeSelect.innerHTML = "";
@@ -89,18 +85,6 @@ export function createSettings({
   closeBtn.addEventListener("click", close);
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) close();
-  });
-
-  workspaceDir.addEventListener("change", () => {
-    saveValue("workspaceDir", workspaceDir.value);
-  });
-
-  browseBtn.addEventListener("click", async () => {
-    const dir = await electronAPI.openDirectoryDialog();
-    if (dir) {
-      workspaceDir.value = dir;
-      saveValue("workspaceDir", dir);
-    }
   });
 
   themeSelect.addEventListener("change", async () => {

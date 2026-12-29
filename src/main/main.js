@@ -15,15 +15,6 @@ const {
   createSessionIndex,
   resolveSpawnSession,
 } = require("./claude-sessions");
-const {
-  createGitParseUrlHandler,
-  createGitCloneHandler,
-} = require("./git-clone-handlers");
-const {
-  createTrashWorkspaceHandler,
-  createRemoveRecentWorkspaceHandler,
-} = require("./workspace-delete-handlers");
-
 let mainWindow;
 
 function createWindow(sessionData) {
@@ -139,16 +130,6 @@ ipcMain.on("pty:spawn", (event, tabId, directory, options) => {
   );
 });
 
-ipcMain.handle("claude-sessions:list", (_event, directory) => {
-  if (typeof directory !== "string" || !path.isAbsolute(directory)) return [];
-  return claudeSessions.listSessions(directory);
-});
-
-ipcMain.handle("claude-sessions:latest", (_event, directory) => {
-  if (typeof directory !== "string" || !path.isAbsolute(directory)) return null;
-  return claudeSessions.latestSessionId(directory);
-});
-
 ipcMain.on("pty:write", (_event, tabId, data) => {
   ptyManager.write(tabId, data);
 });
@@ -193,85 +174,10 @@ ipcMain.handle("sessions:load", () => {
   return sessionStore.load();
 });
 
-// IPC: Workspace tracking
-ipcMain.handle("workspace:track", (_event, dirPath) => {
-  if (typeof dirPath !== "string" || !path.isAbsolute(dirPath)) return;
-  try {
-    sessionStore.trackWorkspace(dirPath);
-  } catch {
-    /* best-effort tracking */
-  }
-});
-
-ipcMain.handle("workspace:recent", () => {
-  const data = sessionStore.load();
-  return (data && data.recentWorkspaces) || [];
-});
-
-// IPC: Directory picker
-ipcMain.handle("dirs:list-workspace", () => {
-  const sessionData = sessionStore.load();
-  const workspaceDir =
-    (sessionData && sessionData.workspaceDir) ||
-    sessionStore.DEFAULT_SESSION.workspaceDir;
-  try {
-    const entries = fs.readdirSync(workspaceDir, { withFileTypes: true });
-    return entries
-      .filter((e) => e.isDirectory() && !e.name.startsWith("."))
-      .map((e) => ({ name: e.name, path: path.join(workspaceDir, e.name) }))
-      .sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-      );
-  } catch {
-    return [];
-  }
-});
-
-ipcMain.handle("dirs:open-dialog", async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
-    properties: ["openDirectory"],
-    defaultPath: os.homedir(),
-  });
-  if (result.canceled || result.filePaths.length === 0) return null;
-  return result.filePaths[0];
-});
-
-// IPC: Git clone
-function getConfiguredWorkspaceDir() {
-  const data = sessionStore.load() || sessionStore.DEFAULT_SESSION;
-  return data.workspaceDir || sessionStore.DEFAULT_SESSION.workspaceDir;
-}
-
-ipcMain.handle("git:parse-url", createGitParseUrlHandler());
-ipcMain.handle(
-  "git:clone",
-  createGitCloneHandler({
-    ptyManager,
-    getWorkspaceDir: getConfiguredWorkspaceDir,
-  }),
-);
-
-// IPC: Workspace deletion
-ipcMain.handle(
-  "workspace:remove-recent",
-  createRemoveRecentWorkspaceHandler({
-    removeRecentWorkspace: (p) => sessionStore.removeRecentWorkspace(p),
-  }),
-);
-ipcMain.handle(
-  "workspace:trash",
-  createTrashWorkspaceHandler({
-    trashItem: (p) => shell.trashItem(p),
-    removeRecentWorkspace: (p) => sessionStore.removeRecentWorkspace(p),
-  }),
-);
-
 // IPC: Settings
 ipcMain.handle("settings:load", () => {
   const data = sessionStore.load() || sessionStore.DEFAULT_SESSION;
   return {
-    workspaceDir:
-      data.workspaceDir || sessionStore.DEFAULT_SESSION.workspaceDir,
     theme: data.theme || sessionStore.DEFAULT_SESSION.theme,
     fontFamily: data.fontFamily || sessionStore.DEFAULT_SESSION.fontFamily,
     fontSize: data.fontSize || sessionStore.DEFAULT_SESSION.fontSize,
@@ -283,9 +189,6 @@ ipcMain.handle("settings:load", () => {
 ipcMain.handle("settings:save", (_event, settings) => {
   if (!settings || typeof settings !== "object") return;
   const data = sessionStore.load() || sessionStore.DEFAULT_SESSION;
-  if (typeof settings.workspaceDir === "string") {
-    data.workspaceDir = settings.workspaceDir;
-  }
   if (typeof settings.theme === "string") {
     data.theme = settings.theme;
   }
@@ -416,11 +319,11 @@ ipcMain.handle("menu:rebuild", (_event, defaultDangerous) => {
 
 function buildMenu(defaultDangerous) {
   const newTabLabel = defaultDangerous
-    ? "New Tab (Skip Permissions)"
-    : "New Tab";
+    ? "New Workspace (Skip Permissions)"
+    : "New Workspace";
   const dangerousTabLabel = defaultDangerous
-    ? "New Tab (Standard)"
-    : "New Tab (Skip Permissions)";
+    ? "New Workspace (Standard)"
+    : "New Workspace (Skip Permissions)";
 
   const template = [
     { role: "appMenu" },

@@ -6,7 +6,6 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const htmlSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'index.html'), 'utf-8');
 const appSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf-8');
-const pickerSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'picker.js'), 'utf-8');
 const cssSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles.css'), 'utf-8');
 
 describe('dangerous mode confirmation modal', () => {
@@ -29,10 +28,6 @@ describe('dangerous mode confirmation modal', () => {
 
   it('app.js has a showDangerousConfirm function', () => {
     expect(appSource).toContain('function showDangerousConfirm');
-  });
-
-  it('picker selection checks dangerous mode before creating tab', () => {
-    expect(pickerSource).toContain('dangerousMode');
   });
 
   it('escape key on confirmation modal triggers normal launch', () => {

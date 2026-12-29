@@ -13,8 +13,6 @@ function createStore(homeDir) {
     sidebarWidth: 200,
     tabs: [],
     activeTabIndex: 0,
-    recentWorkspaces: [],
-    workspaceDir: path.join(home, "workspace"),
     theme: "Catppuccin Mocha",
     fontFamily:
       '"MesloLGS Nerd Font", "JetBrainsMono Nerd Font", Menlo, Monaco, "Courier New", monospace',
@@ -50,7 +48,7 @@ function createStore(homeDir) {
 
   function save(sessionData) {
     try {
-      // Merge with existing data to preserve fields like recentWorkspaces
+      // Merge with existing data to preserve fields this save omits
       let existing = {};
       try {
         existing = JSON.parse(fs.readFileSync(sessionFile, "utf-8"));
@@ -71,53 +69,9 @@ function createStore(homeDir) {
     }
   }
 
-  function trackWorkspace(dirPath) {
-    let data;
-    try {
-      data = JSON.parse(fs.readFileSync(sessionFile, "utf-8"));
-    } catch {
-      data = JSON.parse(JSON.stringify(DEFAULT_SESSION));
-    }
-    const recents = data.recentWorkspaces || [];
-    const existingIdx = recents.findIndex((r) => r.path === dirPath);
-    let entry;
-    if (existingIdx >= 0) {
-      entry = recents.splice(existingIdx, 1)[0];
-      entry.count += 1;
-      entry.lastUsed = Date.now();
-    } else {
-      entry = { path: dirPath, count: 1, lastUsed: Date.now() };
-    }
-    // Most recent always goes to front
-    recents.unshift(entry);
-    data.recentWorkspaces = recents;
-    fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(sessionFile, JSON.stringify(data, null, 2));
-  }
-
-  function removeRecentWorkspace(dirPath) {
-    let data;
-    try {
-      data = JSON.parse(fs.readFileSync(sessionFile, "utf-8"));
-    } catch {
-      return;
-    }
-    if (!Array.isArray(data.recentWorkspaces)) return;
-    const filtered = data.recentWorkspaces.filter((r) => r.path !== dirPath);
-    if (filtered.length === data.recentWorkspaces.length) return;
-    data.recentWorkspaces = filtered;
-    try {
-      fs.writeFileSync(sessionFile, JSON.stringify(data, null, 2));
-    } catch {
-      /* best-effort */
-    }
-  }
-
   return {
     load,
     save,
-    trackWorkspace,
-    removeRecentWorkspace,
     DEFAULT_SESSION,
   };
 }

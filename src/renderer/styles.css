@@ -407,51 +407,12 @@ body {
   margin-bottom: 20px;
 }
 
-#empty-state-recents {
-  text-align: left;
-  margin-bottom: 16px;
-}
 
-.empty-recents-label {
-  color: var(--subtext0);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 8px;
-  padding: 0 4px;
-}
 
-.empty-recents-list {
-  background: var(--mantle);
-  border: 1px solid var(--surface0);
-  border-radius: 6px;
-  overflow: hidden;
-  transition: border-color 0.15s ease;
-}
 
-.empty-recents-item {
-  padding: 9px 12px;
-  color: var(--accent);
-  font-size: 13px;
-  cursor: pointer;
-  display: flex;
-  justify-content: space-between;
-  transition: background 0.15s ease, color 0.15s ease;
-}
 
-.empty-recents-item:not(:last-child) {
-  border-bottom: 1px solid var(--surface0);
-}
 
-.empty-recents-item:hover {
-  background: var(--surface0);
-}
 
-.empty-recents-path {
-  color: var(--subtext0);
-  font-size: 11px;
-  transition: color 0.15s ease;
-}
 
 #empty-state-open-btn {
   background: var(--surface0);
@@ -511,18 +472,8 @@ body {
 }
 
 /* Shift-held dangerous transform */
-#empty-state.empty-shift-dangerous .empty-recents-item {
-  color: var(--dangerous-accent);
-  background: color-mix(in srgb, var(--error) 8%, transparent);
-}
 
-#empty-state.empty-shift-dangerous .empty-recents-path {
-  color: var(--subtext0);
-}
 
-#empty-state.empty-shift-dangerous .empty-recents-item:hover {
-  background: color-mix(in srgb, var(--error) 15%, var(--surface0));
-}
 
 #empty-state.empty-shift-dangerous #empty-state-open-btn {
   background: color-mix(in srgb, var(--error) 15%, var(--surface0));
@@ -540,14 +491,7 @@ body {
 }
 
 /* Shift-held standard transform (when dangerous is default) */
-#empty-state.empty-shift-standard .empty-recents-item {
-  color: var(--accent);
-  background: transparent;
-}
 
-#empty-state.empty-shift-standard .empty-recents-item:hover {
-  background: var(--surface0);
-}
 
 #empty-state.empty-shift-standard #empty-state-open-btn {
   background: var(--surface0);
@@ -560,18 +504,8 @@ body {
 }
 
 /* Default dangerous appearance (when dangerous is the default mode) */
-#empty-state.empty-default-dangerous .empty-recents-item {
-  color: var(--dangerous-accent);
-  background: color-mix(in srgb, var(--error) 8%, transparent);
-}
 
-#empty-state.empty-default-dangerous .empty-recents-path {
-  color: var(--subtext0);
-}
 
-#empty-state.empty-default-dangerous .empty-recents-item:hover {
-  background: color-mix(in srgb, var(--error) 15%, var(--surface0));
-}
 
 #empty-state.empty-default-dangerous #empty-state-open-btn {
   background: color-mix(in srgb, var(--error) 15%, var(--surface0));
@@ -636,321 +570,52 @@ body {
   height: 100%;
 }
 
-.clone-retry-banner {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 8px 16px;
-  background: color-mix(in srgb, var(--red, #e78284) 18%, var(--base));
-  color: var(--text);
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 5;
-  border-bottom: 1px solid color-mix(in srgb, var(--red, #e78284) 40%, var(--surface0));
-}
 
-.clone-retry-banner span {
-  flex: 1;
-  font-weight: 500;
-}
 
-.clone-retry-banner button {
-  background: var(--surface1);
-  color: var(--text);
-  border: 1px solid var(--surface2);
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-size: 12px;
-  cursor: pointer;
-  font-family: inherit;
-}
 
-.clone-retry-banner button:hover {
-  background: var(--surface2);
-}
 
 /* --- Directory Picker Overlay --- */
-#picker-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  animation: fadeIn 0.15s ease-out;
-}
 
-#picker-modal {
-  width: 400px;
-  max-height: 500px;
-  background: var(--base);
-  border: 1px solid var(--surface0);
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
-}
 
-#picker-search {
-  width: 100%;
-  background: var(--surface0);
-  color: var(--text);
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 14px 16px;
-  font-size: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
 
-#picker-search::placeholder {
-  color: var(--subtext1);
-}
 
-#picker-list {
-  list-style: none;
-  margin: 0;
-  padding: 4px 0;
-  max-height: 440px;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
 
-#picker-list::-webkit-scrollbar {
-  width: 4px;
-}
 
-#picker-list::-webkit-scrollbar-thumb {
-  background: var(--surface0);
-  border-radius: 2px;
-}
 
-#picker-list li {
-  padding: 10px 16px;
-  color: var(--text);
-  cursor: pointer;
-  font-size: 13px;
-  transition: background 0.15s ease, color 0.15s ease;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  overflow: hidden;
-  min-width: 0;
-}
 
-#picker-list li.selected {
-  background: var(--surface1);
-}
 
-#picker-list li:hover {
-  background: var(--surface1);
-}
 
-#picker-list li .picker-path {
-  color: var(--subtext0);
-  font-size: 11px;
-  margin-left: 8px;
-  transition: color 0.15s ease;
-  flex-shrink: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
 
-#picker-list li .picker-chat-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
 
-#picker-list li .picker-time {
-  color: var(--subtext0);
-  font-size: 11px;
-  margin-left: 12px;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
 
-#picker-hint {
-  padding: 6px 16px;
-  color: var(--subtext0);
-  font-size: 11px;
-  border-top: 1px solid var(--surface0);
-  background: var(--base);
-  flex-shrink: 0;
-}
 
-.picker-section-header {
-  padding: 8px 16px 4px !important;
-  color: var(--subtext0) !important;
-  font-size: 10px !important;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  cursor: default !important;
-  pointer-events: none;
-}
 
-#picker-list li.picker-separator {
-  height: 1px;
-  background: var(--surface0);
-  padding: 0;
-  margin: 4px 16px;
-  cursor: default;
-  pointer-events: none;
-}
 
-#picker-list li.picker-separator:hover {
-  background: var(--surface0);
-}
 
-#picker-list li.picker-recent {
-  color: var(--accent);
-}
 
-#picker-list li.picker-home {
-  color: var(--text);
-}
 
-#picker-browse-footer {
-  padding: 10px 16px;
-  color: var(--subtext1);
-  cursor: pointer;
-  font-size: 13px;
-  border-top: 1px solid var(--surface0);
-  background: var(--base);
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-  flex-shrink: 0;
-}
 
-#picker-browse-footer.selected,
-#picker-browse-footer:hover {
-  background: var(--surface1);
-  color: var(--text);
-}
 
-#picker-clone-footer {
-  padding: 10px 16px;
-  color: var(--subtext1);
-  cursor: pointer;
-  font-size: 13px;
-  border-top: 1px solid var(--surface0);
-  background: var(--base);
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-  flex-shrink: 0;
-}
 
-#picker-clone-footer:hover {
-  background: var(--surface1);
-  color: var(--text);
-}
 
-#picker-list li.picker-clone {
-  color: var(--blue);
-}
 
-#picker-list li.picker-clone.selected,
-#picker-list li.picker-clone:hover {
-  background: var(--surface1);
-}
 
-#picker-url-error {
-  padding: 8px 16px;
-  color: var(--red, #e78284);
-  font-size: 12px;
-  background: var(--base);
-  border-bottom: 1px solid var(--surface0);
-}
 
-#picker-search[data-mode="url"] {
-  color: var(--blue);
-}
 
-#picker-context-menu {
-  position: fixed;
-  min-width: 180px;
-  background: var(--surface0);
-  border: 1px solid var(--surface2);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  padding: 4px 0;
-  z-index: 200;
-  font-size: 13px;
-  color: var(--text);
-}
 
-#picker-context-menu .picker-context-item {
-  padding: 6px 14px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 
-#picker-context-menu .picker-context-item:hover {
-  background: var(--surface1);
-}
 
-#picker-context-menu .picker-context-item-danger {
-  color: var(--red, #e78284);
-}
 
-#picker-context-menu .picker-context-item-danger:hover {
-  background: color-mix(in srgb, var(--red, #e78284) 18%, var(--surface1));
-}
 
-#picker-context-menu .picker-context-shortcut {
-  color: var(--subtext0);
-  font-size: 11px;
-}
 
 /* Picker dangerous mode */
-#picker-modal.picker-dangerous #picker-search {
-  border-bottom: 2px solid var(--dangerous-accent);
-}
 
-#picker-modal.picker-dangerous #picker-list li {
-  color: var(--text);
-}
 
-#picker-modal.picker-dangerous #picker-list li.picker-recent {
-  color: var(--dangerous-accent);
-}
 
-#picker-modal.picker-dangerous #picker-list li .picker-path {
-  color: var(--subtext0);
-}
 
-#picker-modal.picker-dangerous #picker-list li.picker-section-header {
-  color: color-mix(in srgb, var(--error) 50%, var(--subtext0)) !important;
-}
 
-#picker-modal.picker-dangerous #picker-list li.selected,
-#picker-modal.picker-dangerous #picker-list li:hover {
-  background: color-mix(in srgb, var(--error) 12%, var(--surface0));
-}
 
-#picker-modal.picker-dangerous #picker-browse-footer {
-  color: var(--subtext1);
-  border-top-color: color-mix(in srgb, var(--error) 30%, var(--surface0));
-}
 
-#picker-modal.picker-dangerous #picker-browse-footer.selected,
-#picker-modal.picker-dangerous #picker-browse-footer:hover {
-  background: color-mix(in srgb, var(--error) 12%, var(--surface0));
-  color: var(--text);
-}
 
 /* --- Settings Overlay --- */
 #settings-overlay {
@@ -1031,42 +696,10 @@ body {
   margin-top: 6px;
 }
 
-.settings-row {
-  display: flex;
-  gap: 8px;
-}
 
-.settings-row input {
-  flex: 1;
-  background: var(--surface0);
-  border: 1px solid var(--surface1);
-  border-radius: 4px;
-  padding: 8px 12px;
-  color: var(--text);
-  font-size: 13px;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
 
-.settings-row input:focus {
-  border-color: var(--accent);
-}
 
-#settings-browse-btn {
-  background: var(--surface0);
-  border: 1px solid var(--surface1);
-  border-radius: 4px;
-  padding: 8px 12px;
-  color: var(--text);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
 
-#settings-browse-btn:hover {
-  background: var(--surface1);
-}
 
 .hidden {
   display: none !important;

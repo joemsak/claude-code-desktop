@@ -70,15 +70,6 @@ describe("pty-manager tmux persistence", () => {
     expect(ptyModule.spawn.mock.calls[0][0]).not.toBe(TMUX);
   });
 
-  it("does not wrap git-clone tabs in tmux", () => {
-    const { manager, ptyModule } = setup();
-    manager.spawn("tab", "/work", vi.fn(), vi.fn(), {
-      sessionId: ID,
-      command: { type: "git-clone", url: "https://example.com/r.git", name: "r" },
-    });
-    expect(ptyModule.spawn.mock.calls[0][0]).toBe("git");
-  });
-
   it("killAll detaches the client without ending the tmux session", () => {
     const { manager, proc, execFn } = setup();
     manager.spawn("tab", "/work", vi.fn(), vi.fn(), { sessionId: ID });

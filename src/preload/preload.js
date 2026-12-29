@@ -42,28 +42,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke("sessions:save", sessionData),
   loadSessions: () => ipcRenderer.invoke("sessions:load"),
 
-  // Claude chat history
-  listClaudeSessions: (directory) =>
-    ipcRenderer.invoke("claude-sessions:list", directory),
-  latestClaudeSession: (directory) =>
-    ipcRenderer.invoke("claude-sessions:latest", directory),
-
-  // Directory picker
-  listWorkspaceDirs: () => ipcRenderer.invoke("dirs:list-workspace"),
-  openDirectoryDialog: () => ipcRenderer.invoke("dirs:open-dialog"),
-  trackWorkspace: (dirPath) => ipcRenderer.invoke("workspace:track", dirPath),
-  getRecentWorkspaces: () => ipcRenderer.invoke("workspace:recent"),
-
-  // Git clone
-  parseGitUrl: (url) => ipcRenderer.invoke("git:parse-url", url),
-  cloneRepo: ({ tabId, url, dangerousMode }) =>
-    ipcRenderer.invoke("git:clone", { tabId, url, dangerousMode }),
-
-  // Workspace deletion
-  removeRecentWorkspace: (dirPath) =>
-    ipcRenderer.invoke("workspace:remove-recent", dirPath),
-  trashWorkspace: (dirPath) => ipcRenderer.invoke("workspace:trash", dirPath),
-
   // Utility
   getHomePath: () => ipcRenderer.invoke("util:home-path"),
   getWorkspacePath: () => ipcRenderer.invoke("util:workspace-path"),
