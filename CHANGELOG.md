@@ -4,12 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-29
+
 ### Added
 - Sessions now survive quitting the app. Each tab runs Claude inside a tmux session (`ccd-<session id>`); quitting only detaches, and relaunching reattaches to the live session. Closing a tab ends it. Requires tmux; without it tabs behave as before.
 - The topbar shows "tmux not found — sessions won't persist after quit" when tmux isn't installed.
 
 ### Changed
+- New workspaces open straight into `~/workspace` as "Untitled workspace", with the name selected for editing
+- Double-click empty sidebar space to create a workspace
 - The "You have active sessions" quit warning no longer appears when every open tab is tmux-backed, since quitting no longer ends them.
+
+### Removed
+- Workspace picker, and with it cloning from a URL, browsing past chats, recent workspaces, and the workspace directory setting
 
 ## [3.8.0] - 2026-10-26
 
